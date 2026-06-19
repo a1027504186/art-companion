@@ -55,6 +55,9 @@ final _projectChipsProvider = FutureProvider.family<List<PromptChip>, int>((ref,
   return chips;
 });
 
+final _isGeneratingProvider = StateProvider<bool>((ref) => false);
+final _generatingPromptProvider = StateProvider<String?>((ref) => null);
+
 class ChatPage extends ConsumerStatefulWidget {
   final int? projectId;
   const ChatPage({super.key, this.projectId});
@@ -64,14 +67,12 @@ class ChatPage extends ConsumerStatefulWidget {
 
 class _ChatPageState extends ConsumerState<ChatPage> {
   final _promptCtrl = TextEditingController();
-  bool _loading = false;
   String? _errorMsg;
   final _api = ApiService();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey();
 
   String _selectedSize = "auto";
   String _selectedQuality = "auto";
-  String? _generatingPrompt;
 
   @override
   void initState() {
@@ -113,12 +114,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       setState(() => _errorMsg = "API not configured. Go to Profile to set up.");
       return;
     }
+
+    final isGenerating = ref.read(_isGeneratingProvider);
+    if (isGenerating) return;
+
+    ref.read(_isGeneratingProvider.notifier).state = true;
+    ref.read(_generatingPromptProvider.notifier).state = prompt;
+    
     setState(() {
-      _loading = true;
-      _generatingPrompt = prompt;
       _errorMsg = null;
       _promptCtrl.clear();
     });
+
     try {
       final path = await _api.generateImage(
         prompt: prompt,
@@ -147,27 +154,19 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ));
       }
 
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _generatingPrompt = null;
-        });
-      }
+      ref.read(_isGeneratingProvider.notifier).state = false;
+      ref.read(_generatingPromptProvider.notifier).state = null;
     } on ApiException catch (e) {
+      ref.read(_isGeneratingProvider.notifier).state = false;
+      ref.read(_generatingPromptProvider.notifier).state = null;
       if (mounted) {
-        setState(() {
-          _errorMsg = e.message;
-          _loading = false;
-          _generatingPrompt = null;
-        });
+        setState(() => _errorMsg = e.message);
       }
     } catch (e) {
+      ref.read(_isGeneratingProvider.notifier).state = false;
+      ref.read(_generatingPromptProvider.notifier).state = null;
       if (mounted) {
-        setState(() {
-          _errorMsg = e.toString();
-          _loading = false;
-          _generatingPrompt = null;
-        });
+        setState(() => _errorMsg = e.toString());
       }
     }
   }
@@ -448,6 +447,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   Widget build(BuildContext context) {
     final images = ref.watch(imagesByProjectProvider(widget.projectId ?? 0));
+    final isGenerating = ref.watch(_isGeneratingProvider);
+    final generatingPrompt = ref.watch(_generatingPromptProvider);
 
     final projectAsync = widget.projectId != null
         ? ref.watch(_projectProvider(widget.projectId!))
@@ -533,35 +534,28 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         children: [
           // Message Flow List
           Positioned.fill(
-            child: images != null
-                ? images.when(
-                    loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
-                    error: (e, _) => Center(child: Text("Error: $e")),
-                    data: (imgs) {
-                      if (imgs.isEmpty && !_loading) {
-                        return const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.image_search_rounded, size: 48, color: AppTheme.onSurfaceMuted),
-                              SizedBox(height: 12),
-                              Text(
-                                "在下方输入提示词或点击灵感芯片来生成图像",
-                                style: TextStyle(color: AppTheme.onSurfaceMuted, fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                      return _buildChatList(imgs);
-                    },
-                  )
-                : const Center(
-                    child: Text(
-                      "请在下方输入提示词进行创作",
-                      style: TextStyle(color: AppTheme.onSurfaceMuted),
+            child: images.when(
+              loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+              error: (e, _) => Center(child: Text("Error: $e")),
+              data: (imgs) {
+                if (imgs.isEmpty && !isGenerating) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.image_search_rounded, size: 48, color: AppTheme.onSurfaceMuted),
+                        SizedBox(height: 12),
+                        Text(
+                          "在下方输入提示词或点击灵感芯片来生成图像",
+                          style: TextStyle(color: AppTheme.onSurfaceMuted, fontSize: 13),
+                        ),
+                      ],
                     ),
-                  ),
+                  );
+                }
+                return _buildChatList(imgs, isGenerating, generatingPrompt);
+              },
+            ),
           ),
           
           // Floating Bottom Input capsule bar
@@ -569,14 +563,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: _buildBottomInputArea(chipsAsync),
+            child: _buildBottomInputArea(chipsAsync, isGenerating),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomInputArea(AsyncValue<List<PromptChip>>? chipsAsync) {
+  Widget _buildBottomInputArea(AsyncValue<List<PromptChip>>? chipsAsync, bool isGenerating) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -711,7 +705,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
                 const SizedBox(width: 12),
                 GestureDetector(
-                  onTap: _loading ? null : _generate,
+                  onTap: isGenerating ? null : _generate,
                   child: Container(
                     width: 36,
                     height: 36,
@@ -719,7 +713,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       color: Color(0xFF211F26),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
+                    child: isGenerating 
+                        ? const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
                   ),
                 ),
               ],
@@ -730,8 +729,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     );
   }
 
-  Widget _buildChatList(List<GeneratedImage> imgs) {
-    final hasActiveLoading = _loading && _generatingPrompt != null;
+  Widget _buildChatList(List<GeneratedImage> imgs, bool isGenerating, String? generatingPrompt) {
+    final hasActiveLoading = isGenerating && generatingPrompt != null;
     final totalCount = imgs.length * 2 + (hasActiveLoading ? 2 : 0);
 
     return ListView.builder(
@@ -743,7 +742,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           if (index == 0) {
             return _buildAiLoadingBubble();
           } else if (index == 1) {
-            return _buildUserPromptBubble(_generatingPrompt!);
+            return _buildUserPromptBubble(generatingPrompt);
           } else {
             final historyIndex = index - 2;
             final imgIndex = historyIndex ~/ 2;
