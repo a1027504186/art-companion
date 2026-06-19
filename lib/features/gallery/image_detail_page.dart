@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import '../../shared/providers/database_provider.dart';
 
 class ImageDetailPage extends ConsumerWidget {
@@ -193,7 +194,11 @@ class ImageDetailPage extends ConsumerWidget {
                           width: double.infinity,
                           height: 56,
                           child: ElevatedButton(
-                            onPressed: () {},
+                            onPressed: () {
+                              context.go(
+                                "/chat/${image.projectId}?prompt=${Uri.encodeComponent(image.prompt)}",
+                              );
+                            },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFF6B00),
                               shape: RoundedRectangleBorder(

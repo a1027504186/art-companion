@@ -36,12 +36,15 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/chat',
-          builder: (c, s) => const ChatPage(),
+          builder: (c, s) => ChatPage(
+            initialPrompt: s.uri.queryParameters['prompt'],
+          ),
           routes: [
             GoRoute(
               path: ':projectId',
               builder: (c, s) => ChatPage(
                 projectId: int.tryParse(s.pathParameters['projectId'] ?? ''),
+                initialPrompt: s.uri.queryParameters['prompt'],
               ),
             ),
           ],

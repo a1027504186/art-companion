@@ -67,13 +67,14 @@ final _generatingStateProvider = StateProvider<GeneratingState?>((ref) => null);
 
 class ChatPage extends ConsumerStatefulWidget {
   final int? projectId;
-  const ChatPage({super.key, this.projectId});
+  final String? initialPrompt;
+  const ChatPage({super.key, this.projectId, this.initialPrompt});
   @override
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
 
 class _ChatPageState extends ConsumerState<ChatPage> {
-  final _promptCtrl = TextEditingController();
+  late final TextEditingController _promptCtrl;
   String? _errorMsg;
   final _api = ApiService();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey();
@@ -87,6 +88,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void initState() {
     super.initState();
+    _promptCtrl = TextEditingController(text: widget.initialPrompt);
     _api.init();
     _loadSettings();
   }
