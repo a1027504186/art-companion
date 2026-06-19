@@ -136,44 +136,61 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       ));
     }
 
-    // 2. Generated images on this day
+    // 2. Generated images on this day - Grouped by minute to show separate events if times differ
     final dayImages = _allImages.where((img) => isSameDay(img.createdAt, day)).toList();
-    if (dayImages.isNotEmpty) {
+    final Map<String, List<GeneratedImage>> groupedImages = {};
+    for (final img in dayImages) {
+      final key = df.format(img.createdAt);
+      groupedImages.putIfAbsent(key, () => []).add(img);
+    }
+
+    groupedImages.forEach((timeKey, imgs) {
       list.add(_TimelineEvent(
-        time: df.format(dayImages.first.createdAt),
-        title: "生成了 ${dayImages.length} 张图",
+        time: timeKey,
+        title: "生成了 ${imgs.length} 张图",
         description: "",
         circleColor: const Color(0xFFFFF7ED), // orange
-        extraWidget: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: dayImages.map((img) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 6, top: 4),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.file(
-                    File(img.imagePath),
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                  ),
+        extraWidget: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: imgs.map((img) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.file(
+                  File(img.imagePath),
+                  width: 60,
+                  height: 60,
+                  fit: BoxFit.cover,
                 ),
               );
             }).toList(),
           ),
         ),
-        dateTime: dayImages.first.createdAt,
+        dateTime: imgs.first.createdAt,
+      ));
+    });
+
+    // 3. Projects STARTED on this day (Separate from images)
+    final dayStartedProjects = _allProjects.where((p) => isSameDay(p.createdAt, day)).toList();
+    for (final p in dayStartedProjects) {
+      list.add(_TimelineEvent(
+        time: df.format(p.createdAt),
+        title: "启动新项目",
+        description: "项目《${p.name}》已开启",
+        circleColor: const Color(0xFFF3F4F6), // grey
+        dateTime: p.createdAt,
       ));
     }
 
-    // 3. Projects closed/completed on this day
+    // 4. Projects closed/completed on this day
     final dayClosedProjects = _allProjects.where((p) => p.closedAt != null && isSameDay(p.closedAt!, day)).toList();
     for (final p in dayClosedProjects) {
       list.add(_TimelineEvent(
         time: df.format(p.closedAt!),
         title: "项目结案同步",
-        description: "项目《${p.name}》已结案并同步至 Obsidian Vault",
+        description: "项目《${p.name}》已结案并同步至知识库",
         circleColor: const Color(0xFFFEF2F2), // red
         dateTime: p.closedAt!,
       ));
@@ -358,8 +375,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      margin: const EdgeInsets.only(top: 20, bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -368,32 +385,33 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
                     "$dayStr 纪要",
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                       color: Color(0xFF1A1D2D),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Text(
                     "${events.length} 项事件",
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
+                      color: Color(0xFF9CA3AF),
                     ),
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E7EB),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -402,26 +420,26 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       "收起详情",
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF4B5563),
                       ),
                     ),
                     SizedBox(width: 4),
-                    Icon(Icons.keyboard_arrow_up_rounded, size: 14, color: Color(0xFF4B5563)),
+                    Icon(Icons.keyboard_arrow_up_rounded, size: 16, color: Color(0xFF4B5563)),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           // Timeline Items
           if (events.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
+              padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(
                 child: Text(
                   "当天暂无学习纪要。",
-                  style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                  style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
                 ),
               ),
             )
@@ -430,92 +448,98 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               children: List.generate(events.length, (index) {
                 final e = events[index];
                 final isLast = index == events.length - 1;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Left time
-                    SizedBox(
-                      width: 48,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          e.time,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF6B7280),
+                final dotMainColor = e.circleColor == const Color(0xFFEFF6FF)
+                    ? const Color(0xFF3B82F6) // Blue
+                    : e.circleColor == const Color(0xFFFFF7ED)
+                        ? const Color(0xFFFF6B00) // Orange
+                        : e.circleColor == const Color(0xFFFEF2F2)
+                            ? const Color(0xFFEF4444) // Red
+                            : const Color(0xFF9CA3AF); // Grey
+
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Left time
+                      SizedBox(
+                        width: 52,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            e.time,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF6B7280),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // Middle connector line and dot
-                    SizedBox(
-                      width: 28,
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: e.circleColor,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Container(
-                              width: 8,
-                              height: 8,
+                      // Middle connector line and dot
+                      SizedBox(
+                        width: 32,
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 24,
+                              height: 24,
                               decoration: BoxDecoration(
-                                color: e.circleColor == const Color(0xFFEFF6FF)
-                                    ? Colors.blue
-                                    : e.circleColor == const Color(0xFFFFF7ED)
-                                        ? const Color(0xFFFF6B00)
-                                        : Colors.redAccent,
+                                color: e.circleColor,
                                 shape: BoxShape.circle,
                               ),
-                            ),
-                          ),
-                          if (!isLast)
-                            Container(
-                              width: 2,
-                              height: e.extraWidget != null ? 80 : 40,
-                              color: const Color(0xFFE5E7EB),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Right content
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            e.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF1A1D2D),
-                            ),
-                          ),
-                          if (e.description.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              e.description,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF9CA3AF),
+                              alignment: Alignment.center,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: dotMainColor,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                             ),
+                            if (!isLast)
+                              Expanded(
+                                child: Container(
+                                  width: 2,
+                                  margin: const EdgeInsets.symmetric(vertical: 4),
+                                  color: const Color(0xFFE5E7EB),
+                                ),
+                              ),
                           ],
-                          if (e.extraWidget != null) ...[
-                            const SizedBox(height: 4),
-                            e.extraWidget!,
-                          ],
-                          const SizedBox(height: 16),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                      // Right content
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              e.title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1A1D2D),
+                              ),
+                            ),
+                            if (e.description.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                e.description,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF9CA3AF),
+                                ),
+                              ),
+                            ],
+                            if (e.extraWidget != null) e.extraWidget!,
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               }),
             ),

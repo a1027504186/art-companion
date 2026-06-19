@@ -331,7 +331,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -343,134 +343,136 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          const Row(
-            children: [
-              Icon(Icons.history_rounded, size: 20, color: Color(0xFF1A1D20)),
-              SizedBox(width: 8),
-              Text(
-                "废片归因分析",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A1D20),
+          // Left side: Title + Chart
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.history_rounded, size: 18, color: Color(0xFF1A1D20)),
+                    SizedBox(width: 6),
+                    Text(
+                      "废片归因分析",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1A1D20),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // Left Semi-Circle Chart
-              Expanded(
-                flex: 6,
-                child: Container(
-                  height: 110,
+                const SizedBox(height: 8), // 缩短间距
+                // Semi-Circle Chart
+                Container(
+                  height: 90,
                   alignment: Alignment.bottomCenter,
                   child: Stack(
                     alignment: Alignment.bottomCenter,
                     children: [
                       SizedBox(
-                        width: 180,
-                        height: 90,
+                        width: 160,
+                        height: 80,
                         child: CustomPaint(
                           painter: SemiCircleGaugePainter(values, colors),
                         ),
                       ),
                       Positioned(
-                        bottom: 0,
+                        bottom: 4,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               totalDefects.toString(),
                               style: const TextStyle(
-                                fontSize: 32,
+                                fontSize: 28,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFF1A1D20),
-                                letterSpacing: -1,
+                                height: 1.0,
                               ),
                             ),
                             const Text(
                               "总废片",
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
                                 color: Color(0xFF9CA3AF),
                               ),
                             ),
-                            const SizedBox(height: 4),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              // Right Legend List
-              Expanded(
-                flex: 5,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List.generate(defectList.length, (index) {
-                    final tag = defectList[index];
-                    final count = defects[tag] ?? 0;
-                    final dotColor = colors[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Right side: Labels
+          Expanded(
+            flex: 4,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.start, // 顶部对齐
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12), // 与标题对齐
+                ...List.generate(defectList.length, (index) {
+                  final tag = defectList[index];
+                  final count = defects[tag] ?? 0;
+                  final dotColor = colors[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4), // 缩短列表项间距
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 28, // 缩小图标尺寸
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: dotColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: Container(
+                            width: 6,
+                            height: 6,
                             decoration: BoxDecoration(
-                              color: dotColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: dotColor,
-                                shape: BoxShape.circle,
-                              ),
+                              color: dotColor,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tag,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF9CA3AF),
-                                ),
+                        ),
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tag,
+                              style: const TextStyle(
+                                fontSize: 10, // 缩小字体
+                                color: Color(0xFF9CA3AF),
                               ),
-                              Text(
-                                count.toString(),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF1A1D20),
-                                ),
+                            ),
+                            Text(
+                              count.toString(),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1A1D20),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
         ],
       ),
@@ -484,7 +486,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
     final maxCount = dist.values.isNotEmpty ? dist.values.reduce((a, b) => a > b ? a : b) : 0;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -504,23 +506,23 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.bar_chart_rounded, size: 16, color: Color(0xFF1A1D20)),
+                  Icon(Icons.bar_chart_rounded, size: 18, color: Color(0xFF1A1D20)),
                   SizedBox(width: 8),
                   Text(
                     "星级分布及趋势",
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: Color(0xFF1A1D20),
                     ),
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
                 ),
                 child: const Row(
@@ -530,69 +532,77 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                       "高星率",
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF6B7280),
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF4B5563),
                       ),
                     ),
                     SizedBox(width: 4),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: Color(0xFF1A1D20)),
+                    Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF4B5563)),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ratePercent,
-                    style: const TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A1D2D),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "经过学习周期积淀",
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF6B00),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ratePercent,
+                      style: const TextStyle(
+                        fontSize: 48,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF1A1D2D),
+                        letterSpacing: -1.5,
+                        height: 1.0,
                       ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        "高质量占比稳定",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF6B7280),
-                        ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      "经过8周的学习周期",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF9CA3AF),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF6B00),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          "高质量占比上升",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF4B5563),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
               ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: List.generate(5, (index) {
                   final star = index + 1;
                   final count = dist[star] ?? 0;
-                  final segmentCount = maxCount > 0 ? (count / maxCount * 8).round() : 0;
+                  final segmentCount = maxCount > 0 ? (count / maxCount * 8).round().clamp(1, 10) : 1;
                   return Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: _buildSegmentedBar(star, segmentCount),
@@ -863,11 +873,12 @@ class SemiCircleGaugePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height);
     final radius = size.width / 2;
-    final strokeWidth = radius * 0.45;
+    const strokeWidth = 16.0; // 减薄线条宽度，避免与中心数字重叠
     final paintRadius = radius - strokeWidth / 2;
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round // 圆角端点更美观
       ..strokeWidth = strokeWidth;
 
     double startAngle = 3.14159; // Start from 180 degrees (left)
