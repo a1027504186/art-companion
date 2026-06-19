@@ -405,6 +405,46 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     );
   }
 
+  void _showImagePreview(String path) {
+    showDialog(
+      context: context,
+      useSafeArea: false,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.pop(ctx),
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.9),
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
+            InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.file(
+                File(path),
+                fit: BoxFit.contain,
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 10,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 32),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final images = ref.watch(imagesByProjectProvider(widget.projectId ?? 0));
@@ -892,13 +932,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       // Clip Image
-                      ClipRRect(
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                        child: Image.file(
-                          File(img.imagePath),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: 200,
+                      GestureDetector(
+                        onTap: () => _showImagePreview(img.imagePath),
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          child: Image.file(
+                            File(img.imagePath),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: 200,
+                          ),
                         ),
                       ),
                       

@@ -195,13 +195,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             spacing: 8,
             runSpacing: 8,
             children: imgs.map((img) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  File(img.imagePath),
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.cover,
+              return GestureDetector(
+                onTap: () => _showImagePreview(img.imagePath),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(img.imagePath),
+                    width: 60,
+                    height: 60,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               );
             }).toList(),
@@ -237,6 +240,46 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
     list.sort((a, b) => a.dateTime.compareTo(b.dateTime));
     return list;
+  }
+
+  void _showImagePreview(String path) {
+    showDialog(
+      context: context,
+      useSafeArea: false,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.pop(ctx),
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.9),
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
+            InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.file(
+                File(path),
+                fit: BoxFit.contain,
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 10,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 32),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
