@@ -1463,6 +1463,17 @@ class $GeneratedImagesTable extends GeneratedImages
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _referenceImagePathMeta =
+      const VerificationMeta('referenceImagePath');
+  @override
+  late final GeneratedColumn<String> referenceImagePath =
+      GeneratedColumn<String>(
+        'reference_image_path',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _starRatingMeta = const VerificationMeta(
     'starRating',
   );
@@ -1527,6 +1538,7 @@ class $GeneratedImagesTable extends GeneratedImages
     projectId,
     prompt,
     imagePath,
+    referenceImagePath,
     starRating,
     defectTagsJson,
     thinkingLog,
@@ -1571,6 +1583,15 @@ class $GeneratedImagesTable extends GeneratedImages
       );
     } else if (isInserting) {
       context.missing(_imagePathMeta);
+    }
+    if (data.containsKey('reference_image_path')) {
+      context.handle(
+        _referenceImagePathMeta,
+        referenceImagePath.isAcceptableOrUnknown(
+          data['reference_image_path']!,
+          _referenceImagePathMeta,
+        ),
+      );
     }
     if (data.containsKey('star_rating')) {
       context.handle(
@@ -1633,6 +1654,10 @@ class $GeneratedImagesTable extends GeneratedImages
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
       )!,
+      referenceImagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_image_path'],
+      ),
       starRating: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}star_rating'],
@@ -1667,6 +1692,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
   final int projectId;
   final String prompt;
   final String imagePath;
+  final String? referenceImagePath;
   final int starRating;
   final String defectTagsJson;
   final String thinkingLog;
@@ -1677,6 +1703,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
     required this.projectId,
     required this.prompt,
     required this.imagePath,
+    this.referenceImagePath,
     required this.starRating,
     required this.defectTagsJson,
     required this.thinkingLog,
@@ -1690,6 +1717,9 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
     map['project_id'] = Variable<int>(projectId);
     map['prompt'] = Variable<String>(prompt);
     map['image_path'] = Variable<String>(imagePath);
+    if (!nullToAbsent || referenceImagePath != null) {
+      map['reference_image_path'] = Variable<String>(referenceImagePath);
+    }
     map['star_rating'] = Variable<int>(starRating);
     map['defect_tags_json'] = Variable<String>(defectTagsJson);
     map['thinking_log'] = Variable<String>(thinkingLog);
@@ -1704,6 +1734,9 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
       projectId: Value(projectId),
       prompt: Value(prompt),
       imagePath: Value(imagePath),
+      referenceImagePath: referenceImagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceImagePath),
       starRating: Value(starRating),
       defectTagsJson: Value(defectTagsJson),
       thinkingLog: Value(thinkingLog),
@@ -1722,6 +1755,9 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
       projectId: serializer.fromJson<int>(json['projectId']),
       prompt: serializer.fromJson<String>(json['prompt']),
       imagePath: serializer.fromJson<String>(json['imagePath']),
+      referenceImagePath: serializer.fromJson<String?>(
+        json['referenceImagePath'],
+      ),
       starRating: serializer.fromJson<int>(json['starRating']),
       defectTagsJson: serializer.fromJson<String>(json['defectTagsJson']),
       thinkingLog: serializer.fromJson<String>(json['thinkingLog']),
@@ -1737,6 +1773,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
       'projectId': serializer.toJson<int>(projectId),
       'prompt': serializer.toJson<String>(prompt),
       'imagePath': serializer.toJson<String>(imagePath),
+      'referenceImagePath': serializer.toJson<String?>(referenceImagePath),
       'starRating': serializer.toJson<int>(starRating),
       'defectTagsJson': serializer.toJson<String>(defectTagsJson),
       'thinkingLog': serializer.toJson<String>(thinkingLog),
@@ -1750,6 +1787,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
     int? projectId,
     String? prompt,
     String? imagePath,
+    Value<String?> referenceImagePath = const Value.absent(),
     int? starRating,
     String? defectTagsJson,
     String? thinkingLog,
@@ -1760,6 +1798,9 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
     projectId: projectId ?? this.projectId,
     prompt: prompt ?? this.prompt,
     imagePath: imagePath ?? this.imagePath,
+    referenceImagePath: referenceImagePath.present
+        ? referenceImagePath.value
+        : this.referenceImagePath,
     starRating: starRating ?? this.starRating,
     defectTagsJson: defectTagsJson ?? this.defectTagsJson,
     thinkingLog: thinkingLog ?? this.thinkingLog,
@@ -1772,6 +1813,9 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       prompt: data.prompt.present ? data.prompt.value : this.prompt,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      referenceImagePath: data.referenceImagePath.present
+          ? data.referenceImagePath.value
+          : this.referenceImagePath,
       starRating: data.starRating.present
           ? data.starRating.value
           : this.starRating,
@@ -1793,6 +1837,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
           ..write('projectId: $projectId, ')
           ..write('prompt: $prompt, ')
           ..write('imagePath: $imagePath, ')
+          ..write('referenceImagePath: $referenceImagePath, ')
           ..write('starRating: $starRating, ')
           ..write('defectTagsJson: $defectTagsJson, ')
           ..write('thinkingLog: $thinkingLog, ')
@@ -1808,6 +1853,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
     projectId,
     prompt,
     imagePath,
+    referenceImagePath,
     starRating,
     defectTagsJson,
     thinkingLog,
@@ -1822,6 +1868,7 @@ class GeneratedImage extends DataClass implements Insertable<GeneratedImage> {
           other.projectId == this.projectId &&
           other.prompt == this.prompt &&
           other.imagePath == this.imagePath &&
+          other.referenceImagePath == this.referenceImagePath &&
           other.starRating == this.starRating &&
           other.defectTagsJson == this.defectTagsJson &&
           other.thinkingLog == this.thinkingLog &&
@@ -1834,6 +1881,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
   final Value<int> projectId;
   final Value<String> prompt;
   final Value<String> imagePath;
+  final Value<String?> referenceImagePath;
   final Value<int> starRating;
   final Value<String> defectTagsJson;
   final Value<String> thinkingLog;
@@ -1844,6 +1892,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
     this.projectId = const Value.absent(),
     this.prompt = const Value.absent(),
     this.imagePath = const Value.absent(),
+    this.referenceImagePath = const Value.absent(),
     this.starRating = const Value.absent(),
     this.defectTagsJson = const Value.absent(),
     this.thinkingLog = const Value.absent(),
@@ -1855,6 +1904,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
     required int projectId,
     required String prompt,
     required String imagePath,
+    this.referenceImagePath = const Value.absent(),
     this.starRating = const Value.absent(),
     this.defectTagsJson = const Value.absent(),
     this.thinkingLog = const Value.absent(),
@@ -1868,6 +1918,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
     Expression<int>? projectId,
     Expression<String>? prompt,
     Expression<String>? imagePath,
+    Expression<String>? referenceImagePath,
     Expression<int>? starRating,
     Expression<String>? defectTagsJson,
     Expression<String>? thinkingLog,
@@ -1879,6 +1930,8 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
       if (projectId != null) 'project_id': projectId,
       if (prompt != null) 'prompt': prompt,
       if (imagePath != null) 'image_path': imagePath,
+      if (referenceImagePath != null)
+        'reference_image_path': referenceImagePath,
       if (starRating != null) 'star_rating': starRating,
       if (defectTagsJson != null) 'defect_tags_json': defectTagsJson,
       if (thinkingLog != null) 'thinking_log': thinkingLog,
@@ -1892,6 +1945,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
     Value<int>? projectId,
     Value<String>? prompt,
     Value<String>? imagePath,
+    Value<String?>? referenceImagePath,
     Value<int>? starRating,
     Value<String>? defectTagsJson,
     Value<String>? thinkingLog,
@@ -1903,6 +1957,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
       projectId: projectId ?? this.projectId,
       prompt: prompt ?? this.prompt,
       imagePath: imagePath ?? this.imagePath,
+      referenceImagePath: referenceImagePath ?? this.referenceImagePath,
       starRating: starRating ?? this.starRating,
       defectTagsJson: defectTagsJson ?? this.defectTagsJson,
       thinkingLog: thinkingLog ?? this.thinkingLog,
@@ -1925,6 +1980,9 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
     }
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (referenceImagePath.present) {
+      map['reference_image_path'] = Variable<String>(referenceImagePath.value);
     }
     if (starRating.present) {
       map['star_rating'] = Variable<int>(starRating.value);
@@ -1951,6 +2009,7 @@ class GeneratedImagesCompanion extends UpdateCompanion<GeneratedImage> {
           ..write('projectId: $projectId, ')
           ..write('prompt: $prompt, ')
           ..write('imagePath: $imagePath, ')
+          ..write('referenceImagePath: $referenceImagePath, ')
           ..write('starRating: $starRating, ')
           ..write('defectTagsJson: $defectTagsJson, ')
           ..write('thinkingLog: $thinkingLog, ')
@@ -2707,6 +2766,7 @@ typedef $$GeneratedImagesTableCreateCompanionBuilder =
       required int projectId,
       required String prompt,
       required String imagePath,
+      Value<String?> referenceImagePath,
       Value<int> starRating,
       Value<String> defectTagsJson,
       Value<String> thinkingLog,
@@ -2719,6 +2779,7 @@ typedef $$GeneratedImagesTableUpdateCompanionBuilder =
       Value<int> projectId,
       Value<String> prompt,
       Value<String> imagePath,
+      Value<String?> referenceImagePath,
       Value<int> starRating,
       Value<String> defectTagsJson,
       Value<String> thinkingLog,
@@ -2752,6 +2813,11 @@ class $$GeneratedImagesTableFilterComposer
 
   ColumnFilters<String> get imagePath => $composableBuilder(
     column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceImagePath => $composableBuilder(
+    column: $table.referenceImagePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2810,6 +2876,11 @@ class $$GeneratedImagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get referenceImagePath => $composableBuilder(
+    column: $table.referenceImagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get starRating => $composableBuilder(
     column: $table.starRating,
     builder: (column) => ColumnOrderings(column),
@@ -2856,6 +2927,11 @@ class $$GeneratedImagesTableAnnotationComposer
 
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<String> get referenceImagePath => $composableBuilder(
+    column: $table.referenceImagePath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get starRating => $composableBuilder(
     column: $table.starRating,
@@ -2920,6 +2996,7 @@ class $$GeneratedImagesTableTableManager
                 Value<int> projectId = const Value.absent(),
                 Value<String> prompt = const Value.absent(),
                 Value<String> imagePath = const Value.absent(),
+                Value<String?> referenceImagePath = const Value.absent(),
                 Value<int> starRating = const Value.absent(),
                 Value<String> defectTagsJson = const Value.absent(),
                 Value<String> thinkingLog = const Value.absent(),
@@ -2930,6 +3007,7 @@ class $$GeneratedImagesTableTableManager
                 projectId: projectId,
                 prompt: prompt,
                 imagePath: imagePath,
+                referenceImagePath: referenceImagePath,
                 starRating: starRating,
                 defectTagsJson: defectTagsJson,
                 thinkingLog: thinkingLog,
@@ -2942,6 +3020,7 @@ class $$GeneratedImagesTableTableManager
                 required int projectId,
                 required String prompt,
                 required String imagePath,
+                Value<String?> referenceImagePath = const Value.absent(),
                 Value<int> starRating = const Value.absent(),
                 Value<String> defectTagsJson = const Value.absent(),
                 Value<String> thinkingLog = const Value.absent(),
@@ -2952,6 +3031,7 @@ class $$GeneratedImagesTableTableManager
                 projectId: projectId,
                 prompt: prompt,
                 imagePath: imagePath,
+                referenceImagePath: referenceImagePath,
                 starRating: starRating,
                 defectTagsJson: defectTagsJson,
                 thinkingLog: thinkingLog,

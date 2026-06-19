@@ -11,6 +11,7 @@ import "../../core/services/share_service.dart";
 import "../../core/theme/app_theme.dart";
 import "../../shared/providers/database_provider.dart";
 import "package:go_router/go_router.dart";
+import "package:file_picker/file_picker.dart";
 import "widgets/rating_dialog.dart";
 import "widgets/chip_drawer.dart";
 
@@ -55,8 +56,14 @@ final _projectChipsProvider = FutureProvider.family<List<PromptChip>, int>((ref,
   return chips;
 });
 
+class GeneratingState {
+  final String prompt;
+  final String? referenceImagePath;
+  GeneratingState({required this.prompt, this.referenceImagePath});
+}
+
 final _isGeneratingProvider = StateProvider<bool>((ref) => false);
-final _generatingPromptProvider = StateProvider<String?>((ref) => null);
+final _generatingStateProvider = StateProvider<GeneratingState?>((ref) => null);
 
 class ChatPage extends ConsumerStatefulWidget {
   final int? projectId;
@@ -73,6 +80,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   String _selectedSize = "auto";
   String _selectedQuality = "auto";
+  String? _selectedImagePath;
 
   @override
   void initState() {
@@ -107,6 +115,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     super.dispose();
   }
 
+  Future<void> _pickImage() async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.image);
+    if (result != null && result.files.single.path != null) {
+      setState(() => _selectedImagePath = result.files.single.path);
+    }
+  }
+
   Future<void> _generate() async {
     final prompt = _promptCtrl.text.trim();
     if (prompt.isEmpty) return;
@@ -118,20 +133,37 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final isGenerating = ref.read(_isGeneratingProvider);
     if (isGenerating) return;
 
+    final String? refPath = _selectedImagePath; // 暂存参考图路径
+
     ref.read(_isGeneratingProvider.notifier).state = true;
-    ref.read(_generatingPromptProvider.notifier).state = prompt;
+    ref.read(_generatingStateProvider.notifier).state = GeneratingState(
+      prompt: prompt,
+      referenceImagePath: refPath,
+    );
     
     setState(() {
       _errorMsg = null;
       _promptCtrl.clear();
+      _selectedImagePath = null; // 立即清除对话框上的缩略图预览
     });
 
     try {
-      final path = await _api.generateImage(
-        prompt: prompt,
-        size: _selectedSize,
-        quality: _selectedQuality,
-      );
+      final String? path;
+      if (refPath != null) {
+        path = await _api.editImage(
+          prompt: prompt,
+          imagePath: refPath,
+          size: _selectedSize,
+          quality: _selectedQuality,
+        );
+      } else {
+        path = await _api.generateImage(
+          prompt: prompt,
+          size: _selectedSize,
+          quality: _selectedQuality,
+        );
+      }
+
       if (path == null) throw const ApiException("No image returned");
       final db = ref.read(databaseProvider);
       
@@ -142,6 +174,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         projectId: widget.projectId ?? 0,
         prompt: prompt,
         imagePath: path,
+        referenceImagePath: Value(refPath), // 存入数据库
         cost: Value(computedCost),
       ));
 
@@ -155,16 +188,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
 
       ref.read(_isGeneratingProvider.notifier).state = false;
-      ref.read(_generatingPromptProvider.notifier).state = null;
+      ref.read(_generatingStateProvider.notifier).state = null;
     } on ApiException catch (e) {
       ref.read(_isGeneratingProvider.notifier).state = false;
-      ref.read(_generatingPromptProvider.notifier).state = null;
+      ref.read(_generatingStateProvider.notifier).state = null;
       if (mounted) {
         setState(() => _errorMsg = e.message);
       }
     } catch (e) {
       ref.read(_isGeneratingProvider.notifier).state = false;
-      ref.read(_generatingPromptProvider.notifier).state = null;
+      ref.read(_generatingStateProvider.notifier).state = null;
       if (mounted) {
         setState(() => _errorMsg = e.toString());
       }
@@ -448,7 +481,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   Widget build(BuildContext context) {
     final images = ref.watch(imagesByProjectProvider(widget.projectId ?? 0));
     final isGenerating = ref.watch(_isGeneratingProvider);
-    final generatingPrompt = ref.watch(_generatingPromptProvider);
+    final generatingState = ref.watch(_generatingStateProvider);
 
     final projectAsync = widget.projectId != null
         ? ref.watch(_projectProvider(widget.projectId!))
@@ -547,7 +580,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     ),
                   );
                 }
-                return _buildChatList(imgs, isGenerating, generatingPrompt);
+                return _buildChatList(imgs, isGenerating, generatingState);
               },
             ),
           ),
@@ -664,56 +697,99 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           // Send inputs row (LLelf)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-            child: Row(
+            child: Column(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.add_rounded, size: 26, color: Color(0xFF6B7280)),
-                  onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF7F9FC),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.centerLeft,
-                    child: TextField(
-                      controller: _promptCtrl,
-                      maxLines: 1,
-                      style: const TextStyle(color: AppTheme.onSurface, fontSize: 13, fontWeight: FontWeight.w500),
-                      decoration: const InputDecoration(
-                        hintText: "输入指令或发送参考图...",
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        isDense: true,
+                if (_selectedImagePath != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12, left: 48),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              image: DecorationImage(
+                                image: FileImage(File(_selectedImagePath!)),
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: -8,
+                            right: -8,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _selectedImagePath = null),
+                              child: Container(
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF6B7280),
+                                  shape: BoxShape.circle,
+                                ),
+                                padding: const EdgeInsets.all(2),
+                                child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      onSubmitted: (_) => _generate(),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: isGenerating ? null : _generate,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF211F26),
-                      shape: BoxShape.circle,
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.add_rounded, size: 26, color: Color(0xFF6B7280)),
+                      onPressed: _pickImage,
                     ),
-                    child: isGenerating 
-                        ? const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7F9FC),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.centerLeft,
+                        child: TextField(
+                          controller: _promptCtrl,
+                          maxLines: 1,
+                          style: const TextStyle(color: AppTheme.onSurface, fontSize: 13, fontWeight: FontWeight.w500),
+                          decoration: const InputDecoration(
+                            hintText: "输入指令或发送参考图...",
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                            isDense: true,
+                          ),
+                          onSubmitted: (_) => _generate(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: isGenerating ? null : _generate,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF211F26),
+                          shape: BoxShape.circle,
+                        ),
+                        child: isGenerating 
+                            ? const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -723,8 +799,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     );
   }
 
-  Widget _buildChatList(List<GeneratedImage> imgs, bool isGenerating, String? generatingPrompt) {
-    final hasActiveLoading = isGenerating && generatingPrompt != null;
+  Widget _buildChatList(List<GeneratedImage> imgs, bool isGenerating, GeneratingState? generatingState) {
+    final hasActiveLoading = isGenerating && generatingState != null;
     final totalCount = imgs.length * 2 + (hasActiveLoading ? 2 : 0);
 
     return ListView.builder(
@@ -736,7 +812,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           if (index == 0) {
             return _buildAiLoadingBubble();
           } else if (index == 1) {
-            return _buildUserPromptBubble(generatingPrompt);
+            return _buildUserPromptBubble(generatingState.prompt, referenceImagePath: generatingState.referenceImagePath);
           } else {
             final historyIndex = index - 2;
             final imgIndex = historyIndex ~/ 2;
@@ -744,7 +820,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             if (historyIndex.isEven) {
               return _buildAiImageBubble(img);
             } else {
-              return _buildUserPromptBubble(img.prompt);
+              return _buildUserPromptBubble(img.prompt, referenceImagePath: img.referenceImagePath);
             }
           }
         } else {
@@ -753,14 +829,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           if (index.isEven) {
             return _buildAiImageBubble(img);
           } else {
-            return _buildUserPromptBubble(img.prompt);
+            return _buildUserPromptBubble(img.prompt, referenceImagePath: img.referenceImagePath);
           }
         }
       },
     );
   }
 
-  Widget _buildUserPromptBubble(String prompt) {
+  Widget _buildUserPromptBubble(String prompt, {String? referenceImagePath}) {
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
@@ -775,9 +851,27 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             bottomRight: Radius.circular(4),
           ),
         ),
-        child: Text(
-          prompt,
-          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (referenceImagePath != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(referenceImagePath),
+                    width: 120,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            Text(
+              prompt,
+              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+          ],
         ),
       ),
     );

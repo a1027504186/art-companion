@@ -42,6 +42,7 @@ class GeneratedImages extends Table {
   IntColumn get projectId => integer()();
   TextColumn get prompt => text()();
   TextColumn get imagePath => text()();
+  TextColumn get referenceImagePath => text().nullable()(); // 新增参考图路径字段
   IntColumn get starRating => integer().withDefault(const Constant(0))();
   TextColumn get defectTagsJson => text().withDefault(const Constant("[]"))();
   TextColumn get thinkingLog => text().withDefault(const Constant(""))();
@@ -54,7 +55,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (m) => m.createAll(),
+      onUpgrade: (m, from, to) async {
+        if (from < 2) {
+          await m.addColumn(generatedImages, generatedImages.referenceImagePath);
+        }
+      },
+    );
+  }
 
   Future<List<Project>> getAllProjects() => select(projects).get();
   Stream<List<Project>> watchAllProjects() => select(projects).watch();

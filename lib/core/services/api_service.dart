@@ -79,8 +79,8 @@ class ApiService {
     _dio = Dio(BaseOptions(
       baseUrl: _baseUrl,
       headers: {"Authorization": "Bearer $_apiKey", "Content-Type": "application/json"},
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(minutes: 2),
+      connectTimeout: const Duration(seconds: 45),
+      receiveTimeout: const Duration(minutes: 5), // 增加到 5 分钟以处理耗时的图像编辑任务
     ));
   }
 
@@ -119,6 +119,56 @@ class ApiService {
       if (dataList == null || dataList.isEmpty) return null;
 
       final dataItem = dataList[0] as Map<String, dynamic>;
+      final url = dataItem["url"] as String?;
+      if (url != null) {
+        return await _downloadImage(url);
+      }
+
+      final b64Json = dataItem["b64_json"] as String?;
+      if (b64Json != null) {
+        return await _saveBase64Image(b64Json);
+      }
+
+      return null;
+    } on DioException catch (e) {
+      throw ApiException(e.response?.data?["error"]?["message"] ?? e.message ?? "Unknown API error");
+    }
+  }
+
+  Future<String?> editImage({
+    required String prompt,
+    required String imagePath,
+    String? maskPath,
+    String? size,
+    String? quality,
+  }) async {
+    try {
+      final formData = FormData.fromMap({
+        "model": "gpt-image-2",
+        "prompt": prompt,
+        "image[]": await MultipartFile.fromFile(imagePath),
+      });
+
+      if (maskPath != null) {
+        formData.files.add(MapEntry("mask", await MultipartFile.fromFile(maskPath)));
+      }
+
+      final selectedSize = size ?? _imageSize;
+      if (selectedSize != "auto") {
+        formData.fields.add(MapEntry("size", selectedSize));
+      }
+
+      final selectedQuality = quality ?? _imageQuality;
+      if (selectedQuality != "auto") {
+        formData.fields.add(MapEntry("quality", selectedQuality));
+      }
+
+      final res = await _dio.post("/images/edits", data: formData);
+      final dataList = res.data["data"] as List?;
+      if (dataList == null || dataList.isEmpty) return null;
+
+      final dataItem = dataList[0] as Map<String, dynamic>;
+
       final url = dataItem["url"] as String?;
       if (url != null) {
         return await _downloadImage(url);
