@@ -1,0 +1,57 @@
+name: art_companion
+description: "AI 生图学习助手 - 灵感收集、生图练习、知识沉淀一体化应用"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # --- 状态管理 ---
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # --- 路由 ---
+  go_router: ^14.8.1
+
+  # --- 本地数据库 (drift / SQLite) ---
+  drift: ^2.26.1
+  sqlite3_flutter_libs: ^0.5.25
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # --- 网络请求 ---
+  dio: ^5.8.0+1
+
+  # --- UI 组件 ---
+  table_calendar: ^3.2.0
+  flutter_staggered_grid_view: ^0.7.0
+  cached_network_image: ^3.4.1
+
+  # --- 功能工具 ---
+  screenshot: ^3.0.0
+  file_picker: ^10.1.9
+  gal: ^2.3.0
+  shared_preferences: ^2.3.5
+  google_fonts: ^6.2.1
+  intl: ^0.20.2
+  uuid: ^4.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+  # --- drift 代码生成 ---
+  drift_dev: ^2.26.1
+  build_runner: ^2.4.15
+  riverpod_generator: ^2.6.5
+
+flutter:
+  uses-material-design: true
+
