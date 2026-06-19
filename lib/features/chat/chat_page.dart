@@ -82,6 +82,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   String _selectedQuality = "auto";
   String? _selectedImagePath;
 
+  bool _showConfig = false;
+
   @override
   void initState() {
     super.initState();
@@ -133,7 +135,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final isGenerating = ref.read(_isGeneratingProvider);
     if (isGenerating) return;
 
-    final String? refPath = _selectedImagePath; // 暂存参考图路径
+    final String? refPath = _selectedImagePath;
 
     ref.read(_isGeneratingProvider.notifier).state = true;
     ref.read(_generatingStateProvider.notifier).state = GeneratingState(
@@ -144,7 +146,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     setState(() {
       _errorMsg = null;
       _promptCtrl.clear();
-      _selectedImagePath = null; // 立即清除对话框上的缩略图预览
+      _selectedImagePath = null;
     });
 
     try {
@@ -163,22 +165,20 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           quality: _selectedQuality,
         );
       }
-
+      
       if (path == null) throw const ApiException("No image returned");
       final db = ref.read(databaseProvider);
       
-      // Determine cost based on model/settings (dall-e-3 defaults to 0.08, others 0.04)
       final double computedCost = _api.currentImageModel.contains("dall-e-3") ? 0.08 : 0.04;
       
       await db.insertGeneratedImage(GeneratedImagesCompanion.insert(
         projectId: widget.projectId ?? 0,
         prompt: prompt,
         imagePath: path,
-        referenceImagePath: Value(refPath), // 存入数据库
+        referenceImagePath: Value(refPath),
         cost: Value(computedCost),
       ));
 
-      // Update project total cost
       if (widget.projectId != null) {
         final projects = await db.getAllProjects();
         final project = projects.firstWhere((p) => p.id == widget.projectId);
@@ -272,7 +272,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("项目已成功结题并归档！"), backgroundColor: AppTheme.syncDone)
                 );
-                Navigator.of(context).pop(); // Back to home page since project is completed
+                Navigator.of(context).pop();
               }
             },
             child: const Text("完成并归档"),
@@ -293,148 +293,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ),
       );
     }
-  }
-
-  void _showSettingsSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE5E7EB),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      "生图配置",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      "图片尺寸",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF4B5563),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedSize,
-                      dropdownColor: Colors.white,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        fillColor: const Color(0xFFF7F9FC),
-                        filled: true,
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
-                        ),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: "auto", child: Text("自动 (Auto)")),
-                        DropdownMenuItem(value: "1024x1024", child: Text("1:1 正方形 (1024x1024)")),
-                        DropdownMenuItem(value: "1024x1792", child: Text("9:16 竖屏 (1024x1792)")),
-                        DropdownMenuItem(value: "1792x1024", child: Text("16:9 横屏 (1792x1024)")),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          setState(() => _selectedSize = v);
-                          setModalState(() {});
-                          _saveSettings(v, _selectedQuality);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      "图片质量",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF4B5563),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedQuality,
-                      dropdownColor: Colors.white,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        fillColor: const Color(0xFFF7F9FC),
-                        filled: true,
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
-                        ),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: "auto", child: Text("自动 (Auto)")),
-                        DropdownMenuItem(value: "standard", child: Text("标准 (Standard)")),
-                        DropdownMenuItem(value: "hd", child: Text("高清 (HD)")),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          setState(() => _selectedQuality = v);
-                          setModalState(() {});
-                          _saveSettings(_selectedSize, v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    if (widget.projectId != null) ...[
-                      const Divider(color: Color(0xFFE5E7EB)),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.archive_outlined, color: Colors.orange),
-                        title: const Text(
-                          "结题并归档项目",
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange, fontSize: 15),
-                        ),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _showCompleteProjectDialog(context, widget.projectId!);
-                        },
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   void _showImagePreview(String path) {
@@ -537,11 +395,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               )
             : const Text("AI 创作作战台"),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_rounded, color: AppTheme.onSurface),
-            tooltip: "生图参数与归档配置",
-            onPressed: _showSettingsSheet,
-          ),
+          if (widget.projectId != null)
+            IconButton(
+              icon: const Icon(Icons.archive_outlined, color: Colors.orange),
+              tooltip: "结题并归档",
+              onPressed: () => _showCompleteProjectDialog(context, widget.projectId!),
+            ),
           IconButton(
             icon: const Icon(Icons.tips_and_updates_outlined, color: AppTheme.onSurface),
             tooltip: "查看全部灵感芯片",
@@ -559,7 +418,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       ),
       body: Stack(
         children: [
-          // Message Flow List
           Positioned.fill(
             child: images.when(
               loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
@@ -584,8 +442,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               },
             ),
           ),
-          
-          // Floating Bottom Input capsule bar
           Positioned(
             left: 0,
             right: 0,
@@ -598,203 +454,279 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   Widget _buildBottomInputArea(AsyncValue<List<PromptChip>>? chipsAsync, bool isGenerating) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Container(
-              width: 32,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(2),
-              ),
+    return GestureDetector(
+      onVerticalDragUpdate: (details) {
+        if (details.delta.dy < -10 && !_showConfig) {
+          setState(() => _showConfig = true);
+        } else if (details.delta.dy > 10 && _showConfig) {
+          setState(() => _showConfig = false);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
             ),
-          ),
-          
-          // Muted error display if any
-          if (_errorMsg != null)
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                _errorMsg!,
-                style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w500),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Container(
+                width: 32,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E7EB),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
 
-          // Horizontal scroll row for Project Associated Inspirations Chips
-          if (chipsAsync != null)
-            chipsAsync.when(
-              loading: () => const SizedBox(height: 8),
-              error: (e, s) => const SizedBox(),
-              data: (chips) {
-                if (chips.isEmpty) return const SizedBox();
-                return Container(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
+            if (_showConfig)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Row(
+                  children: [
+                    const Text("图片尺寸", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563))),
+                    const SizedBox(width: 8),
+                    _buildInlineDropdown(
+                      value: _selectedSize,
+                      items: [
+                        const DropdownMenuItem(value: "auto", child: Text("自动 (Auto)")),
+                        const DropdownMenuItem(value: "1024x1024", child: Text("1:1 正方形")),
+                        const DropdownMenuItem(value: "1024x1792", child: Text("9:16 竖屏")),
+                        const DropdownMenuItem(value: "1792x1024", child: Text("16:9 横屏")),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() => _selectedSize = v);
+                          _saveSettings(v, _selectedQuality);
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    const Text("质量", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563))),
+                    const SizedBox(width: 8),
+                    _buildInlineDropdown(
+                      value: _selectedQuality,
+                      items: [
+                        const DropdownMenuItem(value: "auto", child: Text("自动 (Auto)")),
+                        const DropdownMenuItem(value: "standard", child: Text("标准 (Standard)")),
+                        const DropdownMenuItem(value: "hd", child: Text("高清 (HD)")),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() => _selectedQuality = v);
+                          _saveSettings(_selectedSize, v);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            
+            if (_errorMsg != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  _errorMsg!,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+              ),
+
+            if (chipsAsync != null)
+              chipsAsync.when(
+                loading: () => const SizedBox(height: 8),
+                error: (e, s) => const SizedBox(),
+                data: (chips) {
+                  if (chips.isEmpty) return const SizedBox();
+                  return Container(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 16, right: 8),
+                          child: Text(
+                            "💡 灵感",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFFF6B00),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SizedBox(
+                            height: 30,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: chips.length,
+                              itemBuilder: (context, index) {
+                                final chip = chips[index];
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ActionChip(
+                                    label: Text(
+                                      "${chip.namespace}${chip.content}",
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                    ),
+                                    backgroundColor: const Color(0xFFF3F4F6),
+                                    labelStyle: const TextStyle(color: Color(0xFF4B5563)),
+                                    side: BorderSide.none,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                                    onPressed: () {
+                                      final current = _promptCtrl.text;
+                                      _promptCtrl.text = current.isEmpty ? chip.content : "$current, ${chip.content}";
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+          
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              child: Column(
+                children: [
+                  if (_selectedImagePath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12, left: 48),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: const Color(0xFFE5E7EB)),
+                                image: DecorationImage(
+                                  image: FileImage(File(_selectedImagePath!)),
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: -8,
+                              right: -8,
+                              child: GestureDetector(
+                                onTap: () => setState(() => _selectedImagePath = null),
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF6B7280),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  padding: const EdgeInsets.all(2),
+                                  child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Row(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 16, right: 8),
-                        child: Text(
-                          "💡 灵感",
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFFFF6B00),
+                      IconButton(
+                        icon: const Icon(Icons.add_rounded, size: 26, color: Color(0xFF6B7280)),
+                        onPressed: _pickImage,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F9FC),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          alignment: Alignment.centerLeft,
+                          child: TextField(
+                            controller: _promptCtrl,
+                            maxLines: 1,
+                            style: const TextStyle(color: AppTheme.onSurface, fontSize: 13, fontWeight: FontWeight.w500),
+                            decoration: const InputDecoration(
+                              hintText: "输入指令或发送参考图...",
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              isDense: true,
+                            ),
+                            onSubmitted: (_) => _generate(),
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: SizedBox(
-                          height: 30,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: chips.length,
-                            itemBuilder: (context, index) {
-                              final chip = chips[index];
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: ActionChip(
-                                  label: Text(
-                                    "${chip.namespace}${chip.content}",
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                                  ),
-                                  backgroundColor: const Color(0xFFF3F4F6),
-                                  labelStyle: const TextStyle(color: Color(0xFF4B5563)),
-                                  side: BorderSide.none,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                                  onPressed: () {
-                                    final current = _promptCtrl.text;
-                                    _promptCtrl.text = current.isEmpty ? chip.content : "$current, ${chip.content}";
-                                  },
-                                ),
-                              );
-                            },
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTap: isGenerating ? null : _generate,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF211F26),
+                            shape: BoxShape.circle,
                           ),
+                          child: isGenerating 
+                              ? const Padding(
+                                  padding: EdgeInsets.all(10),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
                         ),
                       ),
                     ],
                   ),
-                );
-              },
+                ],
+              ),
             ),
-          
-          // Send inputs row (LLelf)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-            child: Column(
-              children: [
-                if (_selectedImagePath != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12, left: 48),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 60,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFE5E7EB)),
-                              image: DecorationImage(
-                                image: FileImage(File(_selectedImagePath!)),
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: -8,
-                            right: -8,
-                            child: GestureDetector(
-                              onTap: () => setState(() => _selectedImagePath = null),
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF6B7280),
-                                  shape: BoxShape.circle,
-                                ),
-                                padding: const EdgeInsets.all(2),
-                                child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.add_rounded, size: 26, color: Color(0xFF6B7280)),
-                      onPressed: _pickImage,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7F9FC),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        alignment: Alignment.centerLeft,
-                        child: TextField(
-                          controller: _promptCtrl,
-                          maxLines: 1,
-                          style: const TextStyle(color: AppTheme.onSurface, fontSize: 13, fontWeight: FontWeight.w500),
-                          decoration: const InputDecoration(
-                            hintText: "输入指令或发送参考图...",
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.zero,
-                            isDense: true,
-                          ),
-                          onSubmitted: (_) => _generate(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: isGenerating ? null : _generate,
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF211F26),
-                          shape: BoxShape.circle,
-                        ),
-                        child: isGenerating 
-                            ? const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInlineDropdown({
+    required String value,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      height: 32,
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          items: items,
+          onChanged: onChanged,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF4B5563)),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1A1D2D)),
+          dropdownColor: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }
@@ -805,7 +737,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
     return ListView.builder(
       reverse: true,
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 160), // extra bottom padding for input bar
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 160),
       itemCount: totalCount,
       itemBuilder: (context, index) {
         if (hasActiveLoading) {
@@ -883,7 +815,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Bot Icon
           Container(
             width: 32,
             height: 32,
@@ -898,7 +829,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Text bubble
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: const BoxDecoration(
@@ -916,8 +846,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                
-                // Loading Shimmer image card
                 Container(
                   width: 280,
                   height: 220,
@@ -965,7 +893,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Bot Icon
           Container(
             width: 32,
             height: 32,
@@ -980,7 +907,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Text explanation bubble (sOIIY style)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: const BoxDecoration(
@@ -998,8 +924,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                
-                // Generated image card (LCGX1 style)
                 Container(
                   width: 280,
                   decoration: BoxDecoration(
@@ -1018,7 +942,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Clip Image
                       GestureDetector(
                         onTap: () => _showImagePreview(img.imagePath),
                         child: ClipRRect(
@@ -1031,8 +954,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           ),
                         ),
                       ),
-                      
-                      // Details section (H7PEP3 style)
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
@@ -1101,10 +1022,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           ],
                         ),
                       ),
-
                       const Divider(height: 1, color: Color(0xFFE5E7EB)),
-
-                      // Rating and defect tags section
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                         child: Column(
@@ -1148,8 +1066,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                   ),
                               ],
                             ),
-                            
-                            // Defect tags
                             if (hasStar && img.starRating <= 3) ...[
                               const SizedBox(height: 6),
                               Builder(builder: (ctx) {
@@ -1176,12 +1092,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                                 return const SizedBox();
                               }),
                             ],
-                            
                             const SizedBox(height: 6),
                             const Divider(height: 1, color: Color(0xFFE5E7EB)),
                             const SizedBox(height: 4),
-                            
-                            // Save / share / more actions
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
