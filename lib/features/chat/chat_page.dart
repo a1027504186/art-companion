@@ -471,13 +471,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.chevron_left_rounded, size: 28, color: AppTheme.onSurface),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go("/home");
-            }
-          },
+          onPressed: () => context.go("/home"),
         ),
         titleSpacing: 0,
         title: projectAsync != null
