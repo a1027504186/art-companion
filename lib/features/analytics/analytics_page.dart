@@ -225,87 +225,91 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
               color: Color(0x0A000000),
-              blurRadius: 16,
-              offset: Offset(0, 4),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // Top accent indicator line
             Container(
-              width: 20,
-              height: 3,
+              width: 24,
+              height: 4,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(1.5),
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               title,
               style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
                 color: Color(0xFF1A1D2D),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
                   value,
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
                     color: Color(0xFF1A1D2D),
+                    letterSpacing: -0.5,
                   ),
                 ),
-                const SizedBox(width: 2),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    unit,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF9CA3AF),
-                    ),
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF9CA3AF),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             // Progress Bar
-            Stack(
-              children: [
-                Container(
-                  height: 8,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                FractionallySizedBox(
-                  widthFactor: progress,
-                  child: Container(
-                    height: 8,
+            Container(
+              height: 10,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Stack(
+                children: [
+                  Container(
                     decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
+                      color: const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.circular(5),
                     ),
                   ),
-                ),
-              ],
+                  FractionallySizedBox(
+                    widthFactor: progress.clamp(0.05, 1.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -316,7 +320,11 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
   Widget _buildDonutChartCard(int totalDefects, Map<String, int> defects) {
     final defectList = ["主体崩坏", "理解偏差", "画质低劣"];
     final List<double> values = [];
-    final List<Color> colors = [const Color(0xFFFF6B00), const Color(0xFF1A1D2D), const Color(0xFF9CA3AF)];
+    final List<Color> colors = [
+      const Color(0xFFFF6B00), // 主体崩坏 - 橙色
+      const Color(0xFF1A1D2D), // 理解偏差 - 深色
+      const Color(0xFFE5E7EB), // 画质低劣 - 浅灰
+    ];
 
     for (final tag in defectList) {
       values.add((defects[tag] ?? 0).toDouble());
@@ -335,115 +343,134 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Left Donut chart
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Header
+          const Row(
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.pie_chart_outline_rounded, size: 16, color: Color(0xFF1A1D20)),
-                  SizedBox(width: 8),
-                  Text(
-                    "废片归因分析",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A1D20),
-                    ),
-                  ),
-                ],
+              Icon(Icons.history_rounded, size: 20, color: Color(0xFF1A1D20)),
+              SizedBox(width: 8),
+              Text(
+                "废片归因分析",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A1D20),
+                ),
               ),
-              const SizedBox(height: 16),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 120,
-                    height: 120,
-                    child: CustomPaint(
-                      painter: DonutChartPainter(values, colors),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // Left Semi-Circle Chart
+              Expanded(
+                flex: 6,
+                child: Container(
+                  height: 110,
+                  alignment: Alignment.bottomCenter,
+                  child: Stack(
+                    alignment: Alignment.bottomCenter,
                     children: [
-                      Text(
-                        totalDefects.toString(),
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A1D20),
+                      SizedBox(
+                        width: 180,
+                        height: 90,
+                        child: CustomPaint(
+                          painter: SemiCircleGaugePainter(values, colors),
                         ),
                       ),
-                      const Text(
-                        "总废片",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF6B7280),
+                      Positioned(
+                        bottom: 0,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              totalDefects.toString(),
+                              style: const TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF1A1D20),
+                                letterSpacing: -1,
+                              ),
+                            ),
+                            const Text(
+                              "总废片",
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF9CA3AF),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Right Legend List
+              Expanded(
+                flex: 5,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: List.generate(defectList.length, (index) {
+                    final tag = defectList[index];
+                    final count = defects[tag] ?? 0;
+                    final dotColor = colors[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: dotColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            alignment: Alignment.center,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: dotColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tag,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF9CA3AF),
+                                ),
+                              ),
+                              Text(
+                                count.toString(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF1A1D20),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
               ),
             ],
-          ),
-          // Right Legend List
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(defectList.length, (index) {
-              final tag = defectList[index];
-              final count = defects[tag] ?? 0;
-              final dotColor = colors[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: dotColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: dotColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tag,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF6B7280),
-                          ),
-                        ),
-                        Text(
-                          count.toString(),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1A1D20),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }),
           ),
         ],
       ),
@@ -825,6 +852,56 @@ class _AiInsightCard extends StatelessWidget {
       },
     );
   }
+}
+
+class SemiCircleGaugePainter extends CustomPainter {
+  final List<double> values;
+  final List<Color> colors;
+  SemiCircleGaugePainter(this.values, this.colors);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height);
+    final radius = size.width / 2;
+    final strokeWidth = radius * 0.45;
+    final paintRadius = radius - strokeWidth / 2;
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    double startAngle = 3.14159; // Start from 180 degrees (left)
+    final total = values.fold(0.0, (sum, val) => sum + val);
+
+    if (total == 0) {
+      paint.color = const Color(0xFFF3F4F6);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: paintRadius),
+        startAngle,
+        3.14159,
+        false,
+        paint,
+      );
+      return;
+    }
+
+    for (int i = 0; i < values.length; i++) {
+      if (values[i] == 0) continue;
+      final sweepAngle = (values[i] / total) * 3.14159;
+      paint.color = colors[i];
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: paintRadius),
+        startAngle,
+        sweepAngle,
+        false,
+        paint,
+      );
+      startAngle += sweepAngle;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
 class DonutChartPainter extends CustomPainter {

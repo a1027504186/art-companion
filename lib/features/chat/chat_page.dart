@@ -407,9 +407,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    final images = widget.projectId != null
-        ? ref.watch(imagesByProjectProvider(widget.projectId!))
-        : null;
+    final images = ref.watch(imagesByProjectProvider(widget.projectId ?? 0));
 
     final projectAsync = widget.projectId != null
         ? ref.watch(_projectProvider(widget.projectId!))

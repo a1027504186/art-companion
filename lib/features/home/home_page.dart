@@ -33,7 +33,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 84.0), // Shift up to avoid floating bottom nav bar
+        padding: const EdgeInsets.only(bottom: 100.0), // 增加间距，避免与底部导航栏重叠
         child: Container(
           height: 48,
           decoration: BoxDecoration(
