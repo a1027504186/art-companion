@@ -15,6 +15,7 @@ class CalendarPage extends ConsumerStatefulWidget {
 class _TimelineEvent {
   final String time;
   final String title;
+  final Widget? titleWidget;
   final String description;
   final Color circleColor;
   final Widget? extraWidget;
@@ -23,6 +24,7 @@ class _TimelineEvent {
   _TimelineEvent({
     required this.time,
     required this.title,
+    this.titleWidget,
     required this.description,
     required this.circleColor,
     this.extraWidget,
@@ -145,9 +147,46 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     }
 
     groupedImages.forEach((timeKey, imgs) {
+      final pId = imgs.first.projectId;
+      Widget? titleWidget;
+      
+      if (pId != 0) {
+        final proj = _allProjects.firstWhere((p) => p.id == pId, orElse: () => _allProjects.first);
+        titleWidget = Row(
+          children: [
+            Text(
+              "生成了 ${imgs.length} 张图",
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1A1D2D),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: const Color(0xFFFF6B00).withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                proj.name,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFFF6B00),
+                ),
+              ),
+            ),
+          ],
+        );
+      }
+
       list.add(_TimelineEvent(
         time: timeKey,
-        title: "生成了 ${imgs.length} 张图",
+        title: pId != 0 ? "" : "生成了 ${imgs.length} 张图",
+        titleWidget: titleWidget,
         description: "",
         circleColor: const Color(0xFFFFF7ED), // orange
         extraWidget: Padding(
@@ -179,7 +218,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         time: df.format(p.createdAt),
         title: "启动新项目",
         description: "项目《${p.name}》已开启",
-        circleColor: const Color(0xFFF3F4F6), // grey
+        circleColor: const Color(0xFFF0FDF4), // green
         dateTime: p.createdAt,
       ));
     }
@@ -454,7 +493,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         ? const Color(0xFFFF6B00) // Orange
                         : e.circleColor == const Color(0xFFFEF2F2)
                             ? const Color(0xFFEF4444) // Red
-                            : const Color(0xFF9CA3AF); // Grey
+                            : e.circleColor == const Color(0xFFF0FDF4)
+                                ? const Color(0xFF22C55E) // Green
+                                : const Color(0xFF9CA3AF); // Grey
 
                 return IntrinsicHeight(
                   child: Row(
@@ -514,7 +555,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            e.titleWidget ?? Text(
                               e.title,
                               style: const TextStyle(
                                 fontSize: 15,
