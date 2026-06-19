@@ -101,6 +101,8 @@ class AppDatabase extends _$AppDatabase {
   Future<List<GeneratedImage>> getImagesByProject(int projectId) =>
       (select(generatedImages)..where((t) => t.projectId.equals(projectId))).get();
   Future<List<GeneratedImage>> getAllImages() => select(generatedImages).get();
+  Stream<List<GeneratedImage>> watchAllImages() =>
+      (select(generatedImages)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
   Future<int> insertGeneratedImage(GeneratedImagesCompanion entry) =>
       into(generatedImages).insert(entry);
   Future<bool> updateGeneratedImage(GeneratedImage image) =>

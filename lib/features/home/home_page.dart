@@ -155,8 +155,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               const SizedBox(width: 12),
               _buildHeaderButton(
-                icon: Icons.tune_rounded,
-                onPressed: () => context.go("/profile"),
+                icon: Icons.collections_rounded,
+                onPressed: () => context.go("/gallery"),
               ),
             ],
           ),
